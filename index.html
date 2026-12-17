@@ -111,10 +111,63 @@
   .board.mobile .tbl-scroll{max-height:56vh;overflow-y:auto}
   .board.mobile .btn,.board.mobile .logout{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .board.mobile tr.clickable td{padding-top:13px;padding-bottom:13px}
+
+  /* ===== 顶部导航（交易看板 / 优先作业Leads） ===== */
+  .navwrap{max-width:1080px;margin:0 auto;padding:14px 16px 0}
+  .navtabs{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px}
+  .navbtn{flex:1;padding:10px 12px;font-size:14px;font-weight:600;border:none;border-radius:9px;background:transparent;color:var(--sub);cursor:pointer}
+  .navbtn.active{background:var(--red);color:#fff}
+  .board.mobile .navwrap{padding:10px 12px 0}
+  .board.mobile .navbtn{font-size:13px;min-height:44px}
+
+  /* ===== Leads 板块 ===== */
+  .docs{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .docs h2{font-size:14px;font-weight:700;margin-right:4px}
+  .doclink{display:inline-flex;align-items:center;gap:6px;padding:8px 13px;font-size:13px;font-weight:600;color:var(--blue);background:#EEF3FE;border:1px solid #D3E0FB;border-radius:9px;text-decoration:none}
+  .doclink:hover{background:#E2EBFD}
+  .board.mobile .docs{flex-direction:column;align-items:stretch}
+  .board.mobile .doclink{justify-content:center;min-height:44px}
+  .chip{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:20px;background:#F3EEE7;color:#7A6A58;white-space:nowrap}
+  .chip.done{background:#E6F6EC;color:#1B8A4B}
+  .chip.todo{background:#FDEAEA;color:#C8202E}
+  .chip.warn{background:#FEF4E3;color:#B8791C}
+  td.follow{white-space:normal;min-width:120px;max-width:220px}
+  .mini{padding:6px 11px;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--red);cursor:pointer;white-space:nowrap}
+  .mini:hover{background:#FFF3F4}
+  .board.mobile .mini{min-height:38px}
+  th.ck,td.ck{width:34px;text-align:center;padding-left:8px;padding-right:4px}
+  .board.mobile th.ck,.board.mobile td.ck{position:static;box-shadow:none}
+  input[type=checkbox]{width:16px;height:16px;accent-color:var(--red);cursor:pointer}
+  .selinfo{font-size:12px;color:var(--sub)}
+
+  /* ===== 弹窗（跟进填写 / 导出字段） ===== */
+  .modal{position:fixed;inset:0;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:99}
+  .modal-card{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+  .modal-card h3{font-size:17px;font-weight:700;margin-bottom:4px}
+  .lm-poi{font-size:12.5px;color:var(--sub);margin-bottom:16px;line-height:1.6}
+  .fld{margin-bottom:13px}
+  .fld label{display:block;font-size:12.5px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  .fld input,.fld textarea{width:100%;padding:10px 12px;font-size:14px;border:1.5px solid var(--line);border-radius:9px;outline:none;background:#FFFDF8;color:var(--ink);font-family:inherit}
+  .fld input:focus,.fld textarea:focus{border-color:var(--gold)}
+  .fld textarea{min-height:70px;resize:vertical}
+  .lm-err{font-size:12.5px;color:var(--red);min-height:17px;font-weight:600;margin-bottom:6px}
+  .lm-btns{display:flex;gap:9px;justify-content:flex-end;margin-top:6px}
+  .cklist{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:10px 0 14px}
+  .cklist label{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink);background:#FFFDF8;border:1px solid var(--line);border-radius:8px;padding:7px 9px;cursor:pointer}
+  .board.mobile .cklist{grid-template-columns:1fr}
+  .board.mobile .modal-card{max-width:100%}
 </style>
 </head>
 <body>
 <div class="board" id="board">
+
+  <!-- ========== 顶部导航 ========== -->
+  <div class="navwrap hidden" id="navwrap">
+    <div class="navtabs">
+      <button class="navbtn active" id="nav-trade" onclick="navTo('trade')">交易看板</button>
+      <button class="navbtn" id="nav-leads" onclick="navTo('leads')">优先作业 Leads</button>
+    </div>
+  </div>
 
   <!-- ========== 登录页 ========== -->
   <section id="v-login" class="login">
@@ -227,6 +280,102 @@
     <div class="foot">负责人视图默认展示全司；下钻后仅显示所选小二门店。<br>数据为实时口径，可能存在微小波动或延迟。</div>
   </section>
 
+  <!-- ========== 优先作业 Leads ========== -->
+  <section id="v-leads" class="wrap hidden">
+    <div class="disclaimer">⚠️ Leads 为优先作业线索，跟进信息由服务商自行填写维护，全员可见</div>
+    <header>
+      <div class="brand">
+        <div class="dot">渠</div>
+        <div>
+          <h1>优先作业 Leads<span class="role-chip manager" id="leads-role">—</span></h1>
+          <div class="pname" id="leads-pname">—</div>
+        </div>
+      </div>
+      <div class="meta">
+        <span>线索总量 <b id="leads-total">—</b>　|　最近填写 <b id="leads-upd">—</b></span>
+        <button class="logout" onclick="logout()">退出</button>
+      </div>
+    </header>
+
+    <div class="panel docs">
+      <h2>📚 作业规则文档</h2>
+      <a class="doclink" target="_blank" rel="noopener" href="https://alidocs.dingtalk.com/i/nodes/Gl6Pm2Db8D3kExoGtLj3oA4dJxLq0Ee4?corpId=dinga4fac7bde7e707c8&utm_medium=main_vertical&iframeQuery=utm_medium%3Dim_card%26utm_source%3Dim&utm_scene=team_space&utm_source=search">📄 规则文档 ①</a>
+      <a class="doclink" target="_blank" rel="noopener" href="https://alidocs.dingtalk.com/i/nodes/qnYMoO1rWxDypK1kuROgLAYLW47Z3je9?corpId=dinga4fac7bde7e707c8&utm_medium=main_vertical&iframeQuery=utm_medium%3Dim_card%26utm_source%3Dim&utm_scene=team_space&utm_source=search">📄 规则文档 ②</a>
+      <span class="selinfo">点击在钉钉中打开，作业前请先阅读规则</span>
+    </div>
+
+    <div class="kpis" id="leads-kpis"></div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2 id="leads-title">线索明细<span id="leads-sub"></span></h2>
+        <div class="tools">
+          <select class="search" id="leads-board-sel" onchange="switchBoard(this.value)">
+            <option value="unopened">未开门店</option>
+            <option value="transfer">直电符合流转</option>
+          </select>
+          <input class="search" id="leads-search" placeholder="搜索POI/商户/ID…" oninput="renderLeads()">
+          <select class="search" id="leads-district" onchange="renderLeads()"></select>
+          <select class="search" id="leads-status" onchange="renderLeads()"></select>
+          <button class="btn ghost" onclick="loadLeads(true)">刷新</button>
+        </div>
+      </div>
+      <div class="panel-head" style="margin-bottom:10px">
+        <span class="selinfo" id="leads-selinfo">已选 0 条</span>
+        <div class="tools">
+          <button class="btn ghost" onclick="toggleAllLeads()">全选/取消</button>
+          <button class="btn ghost" onclick="openExportCols()">自定义导出字段</button>
+          <button class="btn" onclick="exportLeads('sel')">导出选中</button>
+          <button class="btn" onclick="exportLeads('all')">导出全量</button>
+        </div>
+      </div>
+      <div class="tbl-scroll">
+        <table id="leads-table">
+          <thead id="leads-thead"></thead>
+          <tbody id="leads-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="foot">跟进人 / 跟进状态 / 跟进时间 / 备注 由服务商小二点击「填写跟进」维护，保存后全员实时可见。<br>导出支持勾选批量导出与当前板块全量导出，字段可自定义。</div>
+  </section>
+
+  <!-- ========== 跟进填写弹窗 ========== -->
+  <div class="modal hidden" id="lead-modal">
+    <div class="modal-card">
+      <h3>填写跟进</h3>
+      <div class="lm-poi" id="lm-poi">—</div>
+      <div class="fld"><label>跟进人</label><input id="lm-follower" maxlength="40" placeholder="填写跟进人姓名"></div>
+      <div class="fld"><label>跟进状态（可自定义填写）</label>
+        <input id="lm-status" maxlength="40" list="status-list" placeholder="如：已联系 / 意向沟通 / 已签约 / 无效">
+        <datalist id="status-list">
+          <option value="未跟进"></option><option value="已联系"></option><option value="意向沟通"></option>
+          <option value="已上门"></option><option value="已签约"></option><option value="已开店"></option>
+          <option value="暂缓"></option><option value="无效"></option>
+        </datalist>
+      </div>
+      <div class="fld"><label>跟进时间</label><input id="lm-time" type="datetime-local"></div>
+      <div class="fld"><label>备注</label><textarea id="lm-remark" maxlength="500" placeholder="沟通要点、下一步动作等"></textarea></div>
+      <div class="lm-err" id="lm-err"></div>
+      <div class="lm-btns">
+        <button class="btn ghost" onclick="closeLeadModal()">取消</button>
+        <button class="btn" id="lm-save" onclick="saveLead()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 导出字段选择弹窗 ========== -->
+  <div class="modal hidden" id="cols-modal">
+    <div class="modal-card">
+      <h3>自定义导出字段</h3>
+      <div class="lm-poi" id="cm-sub">勾选需要导出的列（当前板块）</div>
+      <div class="cklist" id="cm-list"></div>
+      <div class="lm-btns">
+        <button class="btn ghost" onclick="closeColsModal()">取消</button>
+        <button class="btn" onclick="saveExportCols()">确定</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script>
@@ -237,6 +386,8 @@ const CONFIG = {
   READ_RPC: "gz_board_read",
   INFO_RPC: "gz_code_info",
   LOG_RPC: "gz_log_visit",
+  LEADS_READ_RPC: "gz_leads_read",
+  LEADS_UPDATE_RPC: "gz_leads_update",
   P_DAYS: 30,
   TITLE: "广州渠电·签约小二实时交易看板"
 };
@@ -314,7 +465,7 @@ async function doLogin(){
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!document.getElementById('v-login').classList.contains('hidden')) doLogin(); });
 
-function logout(){ SESSION=null; ROWS=[]; DATES=[]; try{ localStorage.removeItem('gz_board_code'); }catch(_){} document.getElementById('code').value=''; setView('login'); }
+function logout(){ SESSION=null; ROWS=[]; DATES=[]; LEADS=[]; LEADS_LOADED=false; LEADS_SEL.clear(); try{ localStorage.removeItem('gz_board_code'); }catch(_){} document.getElementById('code').value=''; setView('login'); }
 
 function computeDates(){
   // 始终包含真实今天：即便当前身份今天暂无成交，也把今天放在最前，避免默认回退到昨天造成误读
@@ -333,12 +484,15 @@ function updTime(){
 function enterBoard(){
   computeDates();
   const t = todayStr();               // 默认强制落在真实今天，无数据则空态；历史可在日期下拉切换
-  if(SESSION.role==='manager'){ MGR_DATE=t; setView('manager'); renderMgr(); }
-  else { STAFF_DATE=t; setView('staff'); renderStaff(); }
+  if(SESSION.role==='manager'){ ROLE_VIEW='manager'; MGR_DATE=t; setView('manager'); renderMgr(); }
+  else { ROLE_VIEW='staff'; STAFF_DATE=t; setView('staff'); renderStaff(); }
+  document.getElementById('nav-trade').classList.add('active');
+  document.getElementById('nav-leads').classList.remove('active');
 }
 
 function setView(v){
-  ['login','staff','manager'].forEach(x=>document.getElementById('v-'+x).classList.toggle('hidden', x!==v));
+  ['login','staff','manager','leads'].forEach(x=>document.getElementById('v-'+x).classList.toggle('hidden', x!==v));
+  document.getElementById('navwrap').classList.toggle('hidden', v==='login');
   window.scrollTo(0,0);
 }
 
@@ -469,6 +623,214 @@ function exportCSV(which){
   });
   const csv = '\uFEFF'+[head,...body].map(a=>a.map(x=>`"${String(x==null?'':x).replace(/"/g,'""')}"`).join(',')).join('\n');
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'})); a.download=name+'.csv'; a.click();
+}
+
+// ===== 优先作业 Leads =====
+const LEADS_COLS = {
+  unopened: [
+    {k:'POI名称'},{k:'POI_ID'},{k:'是否上版'},{k:'榜单'},{k:'二级行业'},{k:'商户ID'},
+    {k:'商户名称'},{k:'区县'},{k:'t-1详情页PV',n:1},{k:'近7天搜索曝光PV',n:1},
+    {k:'近7天搜索点击PV',n:1},{k:'近7天详情页PV',n:1}
+  ],
+  transfer: [
+    {k:'POI名称'},{k:'POI_ID'},{k:'商户ID(PID)'},{k:'行政区域'},{k:'二级行业'},
+    {k:'是否上版'},{k:'榜单'},{k:'团队类型'},{k:'GMV分档'},{k:'广告消耗=0'}
+  ]
+};
+const LEADS_FOLLOW = [{k:'follower',t:'跟进人'},{k:'follow_status',t:'跟进状态'},{k:'follow_time',t:'跟进时间'},{k:'remark',t:'备注'}];
+const BOARD_NAME = {unopened:'未开门店', transfer:'直电符合流转'};
+let LEADS = [], LEADS_BOARD = 'unopened', LEADS_SEL = new Set(), LEADS_LOADED = false, ROLE_VIEW = 'staff', EDIT_ID = null;
+
+function navTo(v){
+  if(v==='leads'){ setView('leads'); if(!LEADS_LOADED) loadLeads(); else renderLeads(); }
+  else setView(ROLE_VIEW);
+  document.getElementById('nav-trade').classList.toggle('active', v!=='leads');
+  document.getElementById('nav-leads').classList.toggle('active', v==='leads');
+}
+
+async function loadLeads(force){
+  const tb = document.getElementById('leads-tbody');
+  tb.innerHTML = '<tr><td colspan="20" class="loading">线索加载中…</td></tr>';
+  try{
+    const rows = await rpc(CONFIG.LEADS_READ_RPC, { p_code: SESSION.code });
+    LEADS = Array.isArray(rows)? rows : [];
+    LEADS_LOADED = true;
+    if(force) LEADS_SEL.clear();
+    renderLeads();
+  }catch(e){
+    tb.innerHTML = `<tr><td colspan="20" class="empty">线索加载失败：${esc(String(e.message||e).slice(0,120))}<br>可点击「刷新」重试</td></tr>`;
+  }
+}
+
+function switchBoard(b){ LEADS_BOARD=b; LEADS_SEL.clear(); renderLeads(); }
+function boardRows(){ return LEADS.filter(r=>r.board===LEADS_BOARD); }
+function colVal(r,c){ return c.k in r ? r[c.k] : (r.payload||{})[c.k]; }
+
+function filteredLeads(){
+  const q = (document.getElementById('leads-search').value||'').trim().toLowerCase();
+  const d = document.getElementById('leads-district').value||'';
+  const s = document.getElementById('leads-status').value||'';
+  let rows = boardRows();
+  if(q) rows = rows.filter(r=>{
+    const hay = LEADS_COLS[LEADS_BOARD].map(c=>colVal(r,c)).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  if(d) rows = rows.filter(r=>String(r.district||'')===d);
+  if(s==='__none') rows = rows.filter(r=>!r.follow_status);
+  else if(s==='__done') rows = rows.filter(r=>!!r.follow_status);
+  else if(s) rows = rows.filter(r=>String(r.follow_status||'')===s);
+  return rows;
+}
+
+function renderLeads(){
+  document.getElementById('leads-pname').textContent = (SESSION.provider_name||'') + (SESSION.staff_name?('　·　'+SESSION.staff_name):'　·　全司视图');
+  const rc = document.getElementById('leads-role');
+  rc.textContent = SESSION.role==='manager'?'服务商负责人':'签约小二';
+  rc.className = 'role-chip ' + (SESSION.role==='manager'?'manager':'staff');
+  document.getElementById('leads-total').textContent = LEADS.length;
+  let mx=''; LEADS.forEach(r=>{ if(r.updated_at && r.updated_at>mx) mx=r.updated_at; });
+  document.getElementById('leads-upd').textContent = mx ? fmtTime(mx) : '—';
+
+  const un = LEADS.filter(r=>r.board==='unopened'), tr = LEADS.filter(r=>r.board==='transfer');
+  const done = LEADS.filter(r=>r.follow_status).length;
+  document.getElementById('leads-kpis').innerHTML = `
+    <div class="kpi red"><div class="lab">未开门店线索</div><div class="val">${fmt(un.length)}</div><div class="sub">待开发门店</div></div>
+    <div class="kpi blue"><div class="lab">直电符合流转</div><div class="val">${fmt(tr.length)}</div><div class="sub">可流转线索</div></div>
+    <div class="kpi"><div class="lab">已填写跟进</div><div class="val">${fmt(done)}</div><div class="sub">占比 ${LEADS.length?Math.round(done/LEADS.length*1000)/10:0}%</div></div>
+    <div class="kpi"><div class="lab">未跟进</div><div class="val">${fmt(LEADS.length-done)}</div><div class="sub">需尽快作业</div></div>`;
+
+  // 筛选器：区县 / 跟进状态
+  const dsel = document.getElementById('leads-district'), cur_d = dsel.value;
+  const ds = [...new Set(boardRows().map(r=>r.district).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'zh-CN'));
+  dsel.innerHTML = '<option value="">全部区县</option>' + ds.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if(ds.includes(cur_d)) dsel.value = cur_d;
+  const ssel = document.getElementById('leads-status'), cur_s = ssel.value;
+  const ss = [...new Set(boardRows().map(r=>r.follow_status).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'zh-CN'));
+  ssel.innerHTML = '<option value="">全部跟进状态</option><option value="__none">未跟进</option><option value="__done">已跟进</option>'
+    + ss.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  if([...ssel.options].some(o=>o.value===cur_s)) ssel.value = cur_s;
+
+  document.getElementById('leads-board-sel').value = LEADS_BOARD;
+  const cols = LEADS_COLS[LEADS_BOARD];
+  document.getElementById('leads-thead').innerHTML = '<tr><th class="ck"><input type="checkbox" id="leads-ck-all" onclick="toggleAllLeads()"></th>'
+    + cols.map(c=>`<th class="${c.n?'num':''}">${esc(c.k)}</th>`).join('')
+    + LEADS_FOLLOW.map(c=>`<th>${esc(c.t)}</th>`).join('') + '<th>操作</th></tr>';
+
+  const rows = filteredLeads();
+  document.getElementById('leads-title').innerHTML = `${BOARD_NAME[LEADS_BOARD]}<span id="leads-sub">（${rows.length} / ${boardRows().length} 条）</span>`;
+  const tb = document.getElementById('leads-tbody');
+  if(!rows.length){
+    tb.innerHTML = `<tr><td colspan="${cols.length+LEADS_FOLLOW.length+2}" class="empty">${LEADS.length?'当前筛选无匹配线索':'暂无线索数据'}</td></tr>`;
+  }else{
+    tb.innerHTML = rows.map(r=>{
+      const st = r.follow_status ? `<span class="chip done">${esc(r.follow_status)}</span>` : '<span class="chip todo">未跟进</span>';
+      return `<tr>
+        <td class="ck"><input type="checkbox" ${LEADS_SEL.has(r.id)?'checked':''} onclick="toggleLead(${r.id},this.checked)"></td>
+        ${cols.map(c=>`<td class="${c.n?'num':''}">${esc(colVal(r,c))||'—'}</td>`).join('')}
+        <td>${esc(r.follower)||'—'}</td>
+        <td>${st}</td>
+        <td>${esc(r.follow_time)||'—'}</td>
+        <td class="follow">${esc(r.remark)||'—'}</td>
+        <td><button class="mini" onclick="openLeadModal(${r.id})">${r.follow_status?'修改跟进':'填写跟进'}</button></td>
+      </tr>`;
+    }).join('');
+  }
+  const all = document.getElementById('leads-ck-all');
+  if(all) all.checked = rows.length>0 && rows.every(r=>LEADS_SEL.has(r.id));
+  document.getElementById('leads-selinfo').textContent = `已选 ${LEADS_SEL.size} 条（当前板块 ${boardRows().length} 条）`;
+}
+
+function fmtTime(s){
+  const d = new Date(s); if(isNaN(d)) return String(s);
+  return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function toggleLead(id,on){ if(on) LEADS_SEL.add(id); else LEADS_SEL.delete(id); renderLeads(); }
+function toggleAllLeads(){
+  const rows = filteredLeads();
+  const all = rows.length>0 && rows.every(r=>LEADS_SEL.has(r.id));
+  rows.forEach(r=>{ if(all) LEADS_SEL.delete(r.id); else LEADS_SEL.add(r.id); });
+  renderLeads();
+}
+
+// ---- 跟进填写 ----
+function nowLocalInput(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+function openLeadModal(id){
+  const r = LEADS.find(x=>x.id===id); if(!r) return;
+  EDIT_ID = id;
+  document.getElementById('lm-poi').textContent = `${BOARD_NAME[r.board]} · ${(r.payload||{})['POI名称']||r.poi_name||''} · ${r.district||''}`;
+  document.getElementById('lm-follower').value = r.follower || SESSION.staff_name || SESSION.display_name || '';
+  document.getElementById('lm-status').value = r.follow_status || '';
+  document.getElementById('lm-time').value = r.follow_time ? String(r.follow_time).replace(' ','T').slice(0,16) : nowLocalInput();
+  document.getElementById('lm-remark').value = r.remark || '';
+  document.getElementById('lm-err').textContent = '';
+  document.getElementById('lead-modal').classList.remove('hidden');
+}
+function closeLeadModal(){ document.getElementById('lead-modal').classList.add('hidden'); EDIT_ID=null; }
+async function saveLead(){
+  if(EDIT_ID==null) return;
+  const btn = document.getElementById('lm-save'), err = document.getElementById('lm-err');
+  const t = (document.getElementById('lm-time').value||'').replace('T',' ');
+  btn.disabled = true; btn.textContent = '保存中…'; err.textContent='';
+  try{
+    const rec = await rpc(CONFIG.LEADS_UPDATE_RPC, {
+      p_code: SESSION.code, p_id: EDIT_ID,
+      p_follower: document.getElementById('lm-follower').value||'',
+      p_status: document.getElementById('lm-status').value||'',
+      p_time: t, p_remark: document.getElementById('lm-remark').value||''
+    });
+    const i = LEADS.findIndex(x=>x.id===EDIT_ID);
+    if(i>=0 && rec) LEADS[i] = rec;
+    logVisit('leads_update');
+    closeLeadModal(); renderLeads();
+  }catch(e){
+    err.textContent = '保存失败：'+String(e.message||e).slice(0,100);
+  }finally{ btn.disabled=false; btn.textContent='保存'; }
+}
+
+// ---- 自定义导出 ----
+function exportColsKey(){ return 'gz_leads_cols_'+LEADS_BOARD; }
+function allExportCols(){
+  return LEADS_COLS[LEADS_BOARD].map(c=>({key:c.k, label:c.k, get:r=>colVal(r,c)}))
+    .concat(LEADS_FOLLOW.map(c=>({key:c.k, label:c.t, get:r=>r[c.k]})))
+    .concat([{key:'updated_by_name',label:'最近填写人',get:r=>r.updated_by_name},
+             {key:'updated_at',label:'填写时间',get:r=>r.updated_at?fmtTime(r.updated_at):''}]);
+}
+function chosenCols(){
+  let saved=null; try{ saved=JSON.parse(localStorage.getItem(exportColsKey())||'null'); }catch(_){}
+  const all = allExportCols();
+  if(!Array.isArray(saved)||!saved.length) return all;
+  return all.filter(c=>saved.includes(c.key));
+}
+function openExportCols(){
+  const all = allExportCols(), cur = chosenCols().map(c=>c.key);
+  document.getElementById('cm-sub').textContent = `勾选需要导出的列（${BOARD_NAME[LEADS_BOARD]}）`;
+  document.getElementById('cm-list').innerHTML = all.map(c=>
+    `<label><input type="checkbox" value="${esc(c.key)}" ${cur.includes(c.key)?'checked':''}>${esc(c.label)}</label>`).join('');
+  document.getElementById('cols-modal').classList.remove('hidden');
+}
+function closeColsModal(){ document.getElementById('cols-modal').classList.add('hidden'); }
+function saveExportCols(){
+  const keys = [...document.querySelectorAll('#cm-list input:checked')].map(i=>i.value);
+  if(!keys.length){ alert('请至少勾选一列'); return; }
+  try{ localStorage.setItem(exportColsKey(), JSON.stringify(keys)); }catch(_){}
+  closeColsModal();
+}
+function exportLeads(mode){
+  const rows = mode==='sel' ? boardRows().filter(r=>LEADS_SEL.has(r.id)) : boardRows();
+  if(!rows.length){ alert(mode==='sel'?'请先勾选要导出的线索':'当前板块暂无线索'); return; }
+  const cols = chosenCols();
+  const head = ['板块'].concat(cols.map(c=>c.label));
+  const body = rows.map(r=>[BOARD_NAME[r.board]].concat(cols.map(c=>{ const v=c.get(r); return v==null?'':v; })));
+  const csv = '\uFEFF'+[head,...body].map(a=>a.map(x=>`"${String(x==null?'':x).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const d=new Date(), stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}_${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}`;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`Leads_${BOARD_NAME[LEADS_BOARD]}_${mode==='sel'?'选中'+rows.length+'条':'全量'+rows.length+'条'}_${stamp}.csv`;
+  a.click();
+  logVisit('leads_export');
 }
 
 // ===== 手机端自适应 =====
