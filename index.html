@@ -139,6 +139,22 @@
   .board.mobile th.ck,.board.mobile td.ck{position:static;box-shadow:none}
   input[type=checkbox]{width:16px;height:16px;accent-color:var(--red);cursor:pointer}
   .selinfo{font-size:12px;color:var(--sub)}
+  /* 修改2：跟进按钮列置首，横向滚动时始终可见 */
+  #leads-table th.op,#leads-table td.op{position:sticky;left:0;z-index:3;background:#FFF3E6;box-shadow:1px 0 0 var(--line);text-align:center;padding-left:8px;padding-right:8px}
+  #leads-table th.op{z-index:4}
+  #leads-table td.op{background:#fff}
+  #leads-table tr:hover td.op{background:#FFFBF5}
+  /* 修改3：管理员维护面板 */
+  .role-chip.admin{background:#EFE9FE;color:#6D28D9}
+  .docwrap{display:contents}
+  .adm-sec{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:10px}
+  .adm-sec h3{font-size:13.5px;font-weight:700;margin-bottom:8px}
+  .adm-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .adm-row input[type=text]{flex:1;min-width:160px;padding:8px 10px;font-size:13px;border:1px solid var(--line);border-radius:8px;background:#FFFDF8}
+  .adm-note{font-size:12px;color:var(--sub);line-height:1.7}
+  .adm-status{font-size:12.5px;font-weight:600;margin-top:8px;white-space:normal}
+  .adm-status.ok{color:#1B8A4B}
+  .adm-status.err{color:#C8202E}
 
   /* ===== 弹窗（跟进填写 / 导出字段） ===== */
   .modal{position:fixed;inset:0;background:rgba(43,33,24,.45);display:flex;align-items:center;justify-content:center;padding:18px;z-index:99}
@@ -299,9 +315,36 @@
 
     <div class="panel docs">
       <h2>📚 作业规则文档</h2>
-      <a class="doclink" target="_blank" rel="noopener" href="https://alidocs.dingtalk.com/i/nodes/Gl6Pm2Db8D3kExoGtLj3oA4dJxLq0Ee4?corpId=dinga4fac7bde7e707c8&utm_medium=main_vertical&iframeQuery=utm_medium%3Dim_card%26utm_source%3Dim&utm_scene=team_space&utm_source=search">📄 规则文档 ①</a>
-      <a class="doclink" target="_blank" rel="noopener" href="https://alidocs.dingtalk.com/i/nodes/qnYMoO1rWxDypK1kuROgLAYLW47Z3je9?corpId=dinga4fac7bde7e707c8&utm_medium=main_vertical&iframeQuery=utm_medium%3Dim_card%26utm_source%3Dim&utm_scene=team_space&utm_source=search">📄 规则文档 ②</a>
-      <span class="selinfo">点击在钉钉中打开，作业前请先阅读规则</span>
+      <span class="docwrap" id="leads-docs"><span class="selinfo">规则文档加载中…</span></span>
+      <span class="selinfo">点击在钉钉中打开 / 下载文件，作业前请先阅读规则</span>
+    </div>
+
+    <div class="panel hidden" id="admin-panel">
+      <div class="panel-head"><h2>🛠 管理员维护<span>仅管理员码可见</span></h2></div>
+      <div class="adm-sec">
+        <h3>① 上传高优作业 Leads Excel</h3>
+        <div class="adm-row">
+          <input type="file" id="adm-xlsx" class="hidden" accept=".xlsx,.xls" onchange="admParseXlsx(this)">
+          <button class="btn ghost" onclick="document.getElementById('adm-xlsx').click()">选择 Excel</button>
+        </div>
+        <div class="adm-note">sheet 名须为「未开门店」「直电符合流转」；表头含 POI_ID / POI名称 / 区县(或行政区域) / 二级行业。按 (板块,POI_ID) 覆盖源字段，服务商已填写的跟进信息一律保留。</div>
+        <div class="adm-status" id="adm-xlsx-status"></div>
+        <div class="adm-row hidden" id="adm-xlsx-confirm">
+          <button class="btn" onclick="admImportLeads()">确认导入</button>
+          <button class="btn ghost" onclick="admCancelParse()">取消</button>
+        </div>
+      </div>
+      <div class="adm-sec">
+        <h3>② 规则文档维护</h3>
+        <div id="adm-docs"></div>
+        <div class="adm-row">
+          <button class="btn ghost" onclick="admAddLink()">＋ 添加在线链接</button>
+          <button class="btn ghost" onclick="admAddFile()">＋ 上传文件（≤10MB）</button>
+          <button class="btn" onclick="admSaveDocs()">保存文档列表</button>
+        </div>
+        <div class="adm-note">支持钉钉在线链接或 pdf/docx/xlsx 等文件（单文件 ≤10MB，看板内直接下载）。增删改后请点「保存文档列表」，全员看板即时更新。</div>
+        <div class="adm-status" id="adm-docs-status"></div>
+      </div>
     </div>
 
     <div class="kpis" id="leads-kpis"></div>
@@ -388,6 +431,9 @@ const CONFIG = {
   LOG_RPC: "gz_log_visit",
   LEADS_READ_RPC: "gz_leads_read",
   LEADS_UPDATE_RPC: "gz_leads_update",
+  LEADS_IMPORT_RPC: "gz_leads_import",
+  DOCS_READ_RPC: "gz_leads_docs_read",
+  DOCS_SET_RPC: "gz_leads_docs_set",
   P_DAYS: 30,
   TITLE: "广州渠电·签约小二实时交易看板"
 };
@@ -465,7 +511,7 @@ async function doLogin(){
 }
 document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!document.getElementById('v-login').classList.contains('hidden')) doLogin(); });
 
-function logout(){ SESSION=null; ROWS=[]; DATES=[]; LEADS=[]; LEADS_LOADED=false; LEADS_SEL.clear(); try{ localStorage.removeItem('gz_board_code'); }catch(_){} document.getElementById('code').value=''; setView('login'); }
+function logout(){ SESSION=null; ROWS=[]; DATES=[]; LEADS=[]; LEADS_LOADED=false; LEADS_SEL.clear(); LEADS_DOCS=[]; DOCS_EDIT=null; PARSED_ROWS=null; document.getElementById('admin-panel').classList.add('hidden'); try{ localStorage.removeItem('gz_board_code'); }catch(_){} document.getElementById('code').value=''; setView('login'); }
 
 function computeDates(){
   // 始终包含真实今天：即便当前身份今天暂无成交，也把今天放在最前，避免默认回退到昨天造成误读
@@ -484,6 +530,9 @@ function updTime(){
 function enterBoard(){
   computeDates();
   const t = todayStr();               // 默认强制落在真实今天，无数据则空态；历史可在日期下拉切换
+  if(SESSION.role==='admin'){         // 管理员：全司交易视图 + 默认落在 Leads 维护
+    ROLE_VIEW='manager'; MGR_DATE=t; renderMgr(); navTo('leads'); return;
+  }
   if(SESSION.role==='manager'){ ROLE_VIEW='manager'; MGR_DATE=t; setView('manager'); renderMgr(); }
   else { ROLE_VIEW='staff'; STAFF_DATE=t; setView('staff'); renderStaff(); }
   document.getElementById('nav-trade').classList.add('active');
@@ -640,6 +689,7 @@ const LEADS_COLS = {
 const LEADS_FOLLOW = [{k:'follower',t:'跟进人'},{k:'follow_status',t:'跟进状态'},{k:'follow_time',t:'跟进时间'},{k:'remark',t:'备注'}];
 const BOARD_NAME = {unopened:'未开门店', transfer:'直电符合流转'};
 let LEADS = [], LEADS_BOARD = 'unopened', LEADS_SEL = new Set(), LEADS_LOADED = false, ROLE_VIEW = 'staff', EDIT_ID = null;
+let LEADS_DOCS = [], DOCS_EDIT = null, PARSED_ROWS = null;
 
 function navTo(v){
   if(v==='leads'){ setView('leads'); if(!LEADS_LOADED) loadLeads(); else renderLeads(); }
@@ -651,6 +701,7 @@ function navTo(v){
 async function loadLeads(force){
   const tb = document.getElementById('leads-tbody');
   tb.innerHTML = '<tr><td colspan="20" class="loading">线索加载中…</td></tr>';
+  loadDocs();
   try{
     const rows = await rpc(CONFIG.LEADS_READ_RPC, { p_code: SESSION.code });
     LEADS = Array.isArray(rows)? rows : [];
@@ -685,8 +736,9 @@ function filteredLeads(){
 function renderLeads(){
   document.getElementById('leads-pname').textContent = (SESSION.provider_name||'') + (SESSION.staff_name?('　·　'+SESSION.staff_name):'　·　全司视图');
   const rc = document.getElementById('leads-role');
-  rc.textContent = SESSION.role==='manager'?'服务商负责人':'签约小二';
-  rc.className = 'role-chip ' + (SESSION.role==='manager'?'manager':'staff');
+  rc.textContent = SESSION.role==='admin'?'管理员':(SESSION.role==='manager'?'服务商负责人':'签约小二');
+  rc.className = 'role-chip ' + (SESSION.role==='admin'?'admin':(SESSION.role==='manager'?'manager':'staff'));
+  admVisible();
   document.getElementById('leads-total').textContent = LEADS.length;
   let mx=''; LEADS.forEach(r=>{ if(r.updated_at && r.updated_at>mx) mx=r.updated_at; });
   document.getElementById('leads-upd').textContent = mx ? fmtTime(mx) : '—';
@@ -712,9 +764,9 @@ function renderLeads(){
 
   document.getElementById('leads-board-sel').value = LEADS_BOARD;
   const cols = LEADS_COLS[LEADS_BOARD];
-  document.getElementById('leads-thead').innerHTML = '<tr><th class="ck"><input type="checkbox" id="leads-ck-all" onclick="toggleAllLeads()"></th>'
+  document.getElementById('leads-thead').innerHTML = '<tr><th class="op">操作</th><th class="ck"><input type="checkbox" id="leads-ck-all" onclick="toggleAllLeads()"></th>'
     + cols.map(c=>`<th class="${c.n?'num':''}">${esc(c.k)}</th>`).join('')
-    + LEADS_FOLLOW.map(c=>`<th>${esc(c.t)}</th>`).join('') + '<th>操作</th></tr>';
+    + LEADS_FOLLOW.map(c=>`<th>${esc(c.t)}</th>`).join('') + '</tr>';
 
   const rows = filteredLeads();
   document.getElementById('leads-title').innerHTML = `${BOARD_NAME[LEADS_BOARD]}<span id="leads-sub">（${rows.length} / ${boardRows().length} 条）</span>`;
@@ -725,13 +777,13 @@ function renderLeads(){
     tb.innerHTML = rows.map(r=>{
       const st = r.follow_status ? `<span class="chip done">${esc(r.follow_status)}</span>` : '<span class="chip todo">未跟进</span>';
       return `<tr>
+        <td class="op"><button class="mini" onclick="openLeadModal(${r.id})">${r.follow_status?'修改跟进':'填写跟进'}</button></td>
         <td class="ck"><input type="checkbox" ${LEADS_SEL.has(r.id)?'checked':''} onclick="toggleLead(${r.id},this.checked)"></td>
         ${cols.map(c=>`<td class="${c.n?'num':''}">${esc(colVal(r,c))||'—'}</td>`).join('')}
         <td>${esc(r.follower)||'—'}</td>
         <td>${st}</td>
         <td>${esc(r.follow_time)||'—'}</td>
         <td class="follow">${esc(r.remark)||'—'}</td>
-        <td><button class="mini" onclick="openLeadModal(${r.id})">${r.follow_status?'修改跟进':'填写跟进'}</button></td>
       </tr>`;
     }).join('');
   }
@@ -831,6 +883,177 @@ function exportLeads(mode){
   a.download=`Leads_${BOARD_NAME[LEADS_BOARD]}_${mode==='sel'?'选中'+rows.length+'条':'全量'+rows.length+'条'}_${stamp}.csv`;
   a.click();
   logVisit('leads_export');
+}
+
+// ===== 规则文档（读自 gz_leads_docs，标题即文档真实名字） =====
+async function loadDocs(){
+  try{
+    const ds = await rpc(CONFIG.DOCS_READ_RPC, { p_code: SESSION.code });
+    LEADS_DOCS = Array.isArray(ds)? ds : [];
+  }catch(e){ LEADS_DOCS = []; }
+  renderDocs(); admVisible();
+}
+function renderDocs(){
+  const box = document.getElementById('leads-docs');
+  if(!LEADS_DOCS.length){ box.innerHTML = '<span class="selinfo">暂无规则文档</span>'; return; }
+  box.innerHTML = LEADS_DOCS.map(d=> d.kind==='file'
+    ? `<a class="doclink" href="#" onclick="return openLeadDoc(${d.id})" title="${esc(d.file_name||'')}">📎 ${esc(d.title)}</a>`
+    : `<a class="doclink" target="_blank" rel="noopener" href="${esc(d.url||'#')}">📄 ${esc(d.title)}</a>`).join('');
+}
+function openLeadDoc(id){
+  const d = LEADS_DOCS.find(x=>x.id===id); if(!d) return false;
+  if(d.kind!=='file'){ if(d.url) window.open(d.url,'_blank','noopener'); return false; }
+  try{
+    const bin = atob(d.file_b64||''); const u8 = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8],{type:d.file_mime||'application/octet-stream'}));
+    const a=document.createElement('a'); a.href=url; a.download=d.file_name||d.title||'document'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url), 4000);
+  }catch(e){ alert('文件打开失败：'+String(e.message||e).slice(0,80)); }
+  return false;
+}
+
+// ===== 管理员维护（仅 role=admin 可见） =====
+function admVisible(){
+  const on = !!(SESSION && SESSION.role==='admin');
+  document.getElementById('admin-panel').classList.toggle('hidden', !on);
+  if(!on) return;
+  if(!DOCS_EDIT) DOCS_EDIT = LEADS_DOCS.map(d=>Object.assign({},d));
+  renderAdmDocs();
+}
+function renderAdmDocs(){
+  const box=document.getElementById('adm-docs'); if(!box||!DOCS_EDIT) return;
+  box.innerHTML = DOCS_EDIT.map((d,i)=>`<div class="adm-row">
+      <span class="chip">${d.kind==='file'?'文件':'链接'}</span>
+      <input type="text" value="${esc(d.title||'')}" placeholder="文档标题" onchange="DOCS_EDIT[${i}].title=this.value">
+      ${d.kind==='file'
+        ? `<span class="selinfo">${esc(d.file_name||'')}</span><button class="mini" onclick="admReplaceFile(${i})">重传</button>`
+        : `<input type="text" value="${esc(d.url||'')}" placeholder="https://…" onchange="DOCS_EDIT[${i}].url=this.value">`}
+      <button class="mini" onclick="admDelDoc(${i})">删除</button>
+    </div>`).join('') || '<div class="adm-note">暂无文档，请添加</div>';
+}
+function admAddLink(){ DOCS_EDIT=DOCS_EDIT||[]; DOCS_EDIT.push({kind:'link',title:'',url:''}); renderAdmDocs(); }
+function admDelDoc(i){ DOCS_EDIT.splice(i,1); renderAdmDocs(); }
+function admAddFile(){ admPickFile(f=>admReadFile(f,(b64,mime,name)=>{ DOCS_EDIT=DOCS_EDIT||[]; DOCS_EDIT.push({kind:'file',title:name,file_name:name,file_mime:mime,file_b64:b64}); renderAdmDocs(); })); }
+function admReplaceFile(i){ admPickFile(f=>admReadFile(f,(b64,mime,name)=>{ Object.assign(DOCS_EDIT[i],{file_name:name,file_mime:mime,file_b64:b64}); renderAdmDocs(); })); }
+function admPickFile(cb){
+  const inp=document.createElement('input'); inp.type='file';
+  inp.accept='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.zip';
+  inp.onchange=()=>{ if(inp.files&&inp.files[0]) cb(inp.files[0]); };
+  inp.click();
+}
+function admReadFile(f,cb){
+  const st=document.getElementById('adm-docs-status');
+  if(f.size>10*1024*1024){ st.className='adm-status err'; st.textContent='文件超过 10MB 上限：'+f.name; return; }
+  const rd=new FileReader();
+  rd.onload=()=>{ const b64=String(rd.result).split(',')[1]||''; cb(b64, f.type||'application/octet-stream', f.name);
+    st.className='adm-status ok'; st.textContent='已读取文件：'+f.name+'（请点「保存文档列表」生效）'; };
+  rd.onerror=()=>{ st.className='adm-status err'; st.textContent='文件读取失败'; };
+  rd.readAsDataURL(f);
+}
+async function admSaveDocs(){
+  const st=document.getElementById('adm-docs-status');
+  const docs=(DOCS_EDIT||[]).filter(d=>(d.title||'').trim() && (d.kind==='file'? d.file_b64 : (d.url||'').trim()));
+  if(!docs.length){ st.className='adm-status err'; st.textContent='没有可保存的文档（标题与链接/文件必填）'; return; }
+  st.className='adm-status'; st.textContent='保存中…';
+  try{
+    const n = await rpc(CONFIG.DOCS_SET_RPC,{ p_code: SESSION.code, p_docs: docs.map(d=>({
+      title:d.title.trim(), kind:d.kind, url:d.url||null,
+      file_name:d.file_name||null, file_mime:d.file_mime||null, file_b64:d.file_b64||null })) });
+    st.className='adm-status ok'; st.textContent='✅ 已保存 '+n+' 条文档，全员看板即时更新';
+    DOCS_EDIT=null; logVisit('leads_docs_set');
+    await loadDocs();
+  }catch(e){ st.className='adm-status err'; st.textContent='保存失败：'+String(e.message||e).slice(0,120); }
+}
+
+// ---- leads Excel 自助导入（SheetJS 懒加载，口径同 tools/leads_import.py） ----
+const XLSX_CDNS=[
+  'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+  'https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+];
+function loadXLSX(){
+  if(window.XLSX) return Promise.resolve(window.XLSX);
+  return new Promise((res,rej)=>{
+    let i=0;
+    const tryNext=()=>{
+      if(i>=XLSX_CDNS.length){ rej(new Error('SheetJS CDN 均不可达')); return; }
+      const s=document.createElement('script'); s.src=XLSX_CDNS[i++];
+      s.onload=()=> window.XLSX? res(window.XLSX) : tryNext();
+      s.onerror=()=>{ s.remove(); tryNext(); };
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+}
+const SHEET_BOARD={'未开门店':'unopened','直电符合流转':'transfer'};
+async function admParseXlsx(inp){
+  const st=document.getElementById('adm-xlsx-status');
+  const f=inp && inp.files && inp.files[0]; if(!f) return;
+  PARSED_ROWS=null; document.getElementById('adm-xlsx-confirm').classList.add('hidden');
+  st.className='adm-status'; st.textContent='解析中…（首次需加载解析库）';
+  try{
+    const XLSX=await loadXLSX();
+    const buf=await f.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array'});
+    const rows=[]; const info=[];
+    wb.SheetNames.forEach(sn=>{
+      const board=SHEET_BOARD[sn.trim()];
+      if(!board){ info.push('跳过未知 sheet：'+sn); return; }
+      const aoa=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null,raw:false});
+      if(!aoa.length){ info.push(sn+'：空表'); return; }
+      const head=aoa[0].map(h=>String(h==null?'':h).trim());
+      const iP=head.indexOf('POI_ID'), iN=head.indexOf('POI名称');
+      const iD=head.includes('区县')?head.indexOf('区县'):head.indexOf('行政区域');
+      const iC=head.indexOf('二级行业');
+      if(iP<0||iN<0||iD<0||iC<0){ info.push(sn+'：缺少必需表头(POI_ID/POI名称/区县或行政区域/二级行业)'); return; }
+      let n=0;
+      for(let r=1;r<aoa.length;r++){
+        const row=aoa[r];
+        if(!row || !row.some(c=>c!=null && String(c).trim())) continue;
+        const payload={}; head.forEach((h,k)=>{ payload[h]= row[k]==null?'':String(row[k]).trim(); });
+        rows.push({board,
+          poi_id:String(row[iP]==null?'':row[iP]).trim(),
+          poi_name:String(row[iN]==null?'':row[iN]).trim(),
+          district:String(row[iD]==null?'':row[iD]).trim(),
+          category:String(row[iC]==null?'':row[iC]).trim(),
+          payload});
+        n++;
+      }
+      info.push(sn+' → '+BOARD_NAME[board]+'：'+n+' 条');
+    });
+    if(!rows.length){ st.className='adm-status err'; st.textContent='未解析到可导入数据。'+info.join('；'); return; }
+    PARSED_ROWS=rows;
+    st.className='adm-status ok';
+    st.textContent='预览：'+info.join('；')+'。合计 '+rows.length+' 条，确认后写入（已填跟进信息保留）。';
+    document.getElementById('adm-xlsx-confirm').classList.remove('hidden');
+  }catch(e){ st.className='adm-status err'; st.textContent='解析失败：'+String(e.message||e).slice(0,120); }
+}
+function admCancelParse(){
+  PARSED_ROWS=null;
+  document.getElementById('adm-xlsx-confirm').classList.add('hidden');
+  const st=document.getElementById('adm-xlsx-status'); st.className='adm-status'; st.textContent='';
+  const inp=document.getElementById('adm-xlsx'); if(inp) inp.value='';
+}
+async function admImportLeads(){
+  if(!PARSED_ROWS||!PARSED_ROWS.length) return;
+  const st=document.getElementById('adm-xlsx-status');
+  st.className='adm-status'; st.textContent='导入中… 0/'+PARSED_ROWS.length;
+  try{
+    let done=0;
+    for(let k=0;k<PARSED_ROWS.length;k+=200){
+      const chunk=PARSED_ROWS.slice(k,k+200);
+      const n=await rpc(CONFIG.LEADS_IMPORT_RPC,{ p_code: SESSION.code, p_rows: chunk });
+      done += (typeof n==='number'? n : chunk.length);
+      st.textContent='导入中… '+Math.min(k+200,PARSED_ROWS.length)+'/'+PARSED_ROWS.length;
+    }
+    st.className='adm-status ok'; st.textContent='✅ 导入完成，共 '+done+' 条（已填跟进信息保留）';
+    PARSED_ROWS=null;
+    document.getElementById('adm-xlsx-confirm').classList.add('hidden');
+    const inp=document.getElementById('adm-xlsx'); if(inp) inp.value='';
+    logVisit('leads_import');
+    await loadLeads(true);
+  }catch(e){ st.className='adm-status err'; st.textContent='导入失败：'+String(e.message||e).slice(0,120); }
 }
 
 // ===== 手机端自适应 =====
